@@ -1,0 +1,1016 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <script id="hatch-space-target">
+    (() => {
+      const params = new URLSearchParams(location.hash.slice(1));
+      const root = document.documentElement;
+      const target = params.get("hatch_target");
+      if (target === "tv" || target === "charm" || target === "display_glasses") root.dataset.hatchTarget = target;
+      const widget = params.get("hatch_view") === "widget";
+      root.dataset.hatchView = widget ? "widget" : "app";
+      if (widget) {
+        root.dataset.hatchWidget = params.get("hatch_widget") || "default";
+        root.dataset.hatchInstance = params.get("hatch_instance") || "";
+        const sizes = ["small", "medium", "large", "watch", "watch_round"];
+        root.dataset.hatchSize = sizes.includes(params.get("hatch_size")) ? params.get("hatch_size") : "small";
+        const style = document.createElement("style");
+        style.textContent = 'html[data-hatch-view="widget"], html[data-hatch-view="widget"] body { background: transparent; }';
+        document.head.prepend(style);
+      }
+    })();
+    </script>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>スバリスト向け時計</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Share+Tech+Mono&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet" />
+    <style>
+      button { min-height: 2.5rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+
+      :root {
+        color-scheme: light dark;
+        --page-1: #c9d4e8;
+        --page-2: #e8edf6;
+        --ink: #16233f;
+        --ink-dim: #4c5b78;
+        --panel-1: #173a7d;
+        --panel-2: #0a1e45;
+        --panel-edge: #2b529c;
+        --gold: #c9a227;
+        --gold-bright: #e8c85a;
+        --needle: #ff5a2a;
+        --lcd-bg: #171106;
+        --lcd-ink: #ffb340;
+        --btn-bg: rgba(255,255,255,.65);
+        --btn-edge: rgba(22,35,63,.25);
+        --widget-ink: #16233f;
+        --widget-dim: #55678a;
+        --widget-star: #7a5c0e;
+        --glow: none;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="day"]) {
+          --page-1: #04070f;
+          --page-2: #0a1224;
+          --ink: #e9eefb;
+          --ink-dim: #93a5c8;
+          --panel-1: #0d2450;
+          --panel-2: #050f26;
+          --panel-edge: #24457f;
+          --btn-bg: rgba(255,255,255,.06);
+          --btn-edge: rgba(190,208,245,.28);
+          --widget-ink: #eef3ff;
+          --widget-dim: #9db0d4;
+          --widget-star: #e8c85a;
+          --glow: drop-shadow(0 0 6px rgba(255,120,60,.55));
+        }
+      }
+      :root[data-theme="night"] {
+        --page-1: #03060d;
+        --page-2: #081020;
+        --ink: #e9eefb;
+        --ink-dim: #93a5c8;
+        --panel-1: #0b2050;
+        --panel-2: #040c20;
+        --panel-edge: #24457f;
+        --btn-bg: rgba(255,255,255,.06);
+        --btn-edge: rgba(190,208,245,.28);
+        --widget-ink: #eef3ff;
+        --widget-dim: #9db0d4;
+        --widget-star: #e8c85a;
+        --glow: drop-shadow(0 0 7px rgba(255,120,60,.65));
+      }
+      :root[data-theme="day"] {
+        --page-1: #c9d4e8;
+        --page-2: #e8edf6;
+        --ink: #16233f;
+        --ink-dim: #4c5b78;
+        --panel-1: #173a7d;
+        --panel-2: #0a1e45;
+        --panel-edge: #2b529c;
+        --btn-bg: rgba(255,255,255,.65);
+        --btn-edge: rgba(22,35,63,.25);
+        --widget-ink: #16233f;
+        --widget-dim: #55678a;
+        --widget-star: #7a5c0e;
+        --glow: none;
+      }
+
+      * { box-sizing: border-box; }
+      html, body { margin: 0; }
+      body {
+        font-family: "Zen Kaku Gothic New", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+        color: var(--ink);
+        background: linear-gradient(180deg, var(--page-2), var(--page-1));
+        min-height: 100vh;
+      }
+      .visually-hidden {
+        position: absolute; width: 1px; height: 1px; overflow: hidden;
+        clip: rect(0 0 0 0); white-space: nowrap;
+      }
+
+      .wrap {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 18px 20px 26px;
+      }
+
+      /* ---------- toolbar ---------- */
+      .toolbar {
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 14px; flex-wrap: wrap; margin-bottom: 14px;
+      }
+      .toolbar h1 {
+        font-size: 19px; font-weight: 900; margin: 0; letter-spacing: .04em;
+        display: flex; align-items: baseline; gap: 10px;
+      }
+      .toolbar h1 .en {
+        font-family: "Barlow Condensed", sans-serif;
+        font-size: 15px; font-weight: 600; letter-spacing: .22em;
+        color: var(--ink-dim);
+      }
+      .controls { display: flex; gap: 8px; flex-wrap: wrap; }
+      .controls button {
+        font: inherit; font-size: 13.5px; font-weight: 700;
+        color: var(--ink);
+        background: var(--btn-bg);
+        border: 1px solid var(--btn-edge);
+        border-radius: 999px;
+        padding: 8px 16px;
+        cursor: pointer;
+        display: inline-flex; align-items: center; gap: 7px;
+      }
+      .controls button:hover { border-color: var(--gold); }
+      .controls button:focus-visible { outline: 3px solid var(--gold-bright); outline-offset: 2px; }
+      .controls button svg { width: 13px; height: 13px; flex: none; }
+
+      /* ---------- instrument cluster panel ---------- */
+      .cluster {
+        position: relative;
+        border-radius: 38px;
+        border: 1px solid var(--panel-edge);
+        background:
+          repeating-linear-gradient(45deg, rgba(255,255,255,.022) 0 2px, transparent 2px 5px),
+          repeating-linear-gradient(-45deg, rgba(0,0,0,.14) 0 2px, transparent 2px 5px),
+          linear-gradient(180deg, var(--panel-1), var(--panel-2) 62%);
+        box-shadow:
+          inset 0 1px 0 rgba(255,255,255,.28),
+          inset 0 -18px 34px rgba(0,0,0,.45),
+          0 24px 50px rgba(4,10,26,.35);
+        padding: 26px 30px 22px;
+        overflow: hidden;
+      }
+      .cluster::before {
+        content: "";
+        position: absolute; inset: 0 0 auto 0; height: 46%;
+        background: linear-gradient(180deg, rgba(255,255,255,.10), transparent);
+        pointer-events: none;
+      }
+
+      .gauges {
+        position: relative;
+        display: grid;
+        grid-template-columns: auto auto auto;
+        align-items: center;
+        justify-content: center;
+        gap: clamp(10px, 2.4vw, 30px);
+      }
+      .gauge {
+        position: relative;
+        border-radius: 50%;
+        padding: clamp(6px, 1vw, 11px);
+        background: conic-gradient(from 210deg,
+          #6d7b92, #d7deea 18%, #5a6880 38%, #c3cddd 55%, #48566e 74%, #aeb9cc 90%, #6d7b92);
+        box-shadow:
+          inset 0 2px 3px rgba(255,255,255,.7),
+          inset 0 -3px 6px rgba(0,0,0,.55),
+          0 14px 30px rgba(0,0,0,.5);
+      }
+      .gauge::after {
+        content: "";
+        position: absolute; inset: clamp(6px, 1vw, 11px);
+        border-radius: 50%;
+        background: linear-gradient(118deg, rgba(255,255,255,.14) 0%, rgba(255,255,255,.03) 34%, transparent 55%);
+        pointer-events: none;
+      }
+      .gauge svg { display: block; width: 100%; height: auto; border-radius: 50%; }
+      .gauge-main { width: clamp(330px, 50vh, 540px); max-width: 88vw; z-index: 2; }
+      .gauge-sub  { width: clamp(205px, 31vh, 335px); max-width: 44vw; margin-top: 7vh; }
+      .gauge .hands { filter: var(--glow); }
+
+      .dial-num {
+        font-family: "Barlow Condensed", sans-serif;
+        font-weight: 600; fill: #f2f6ff; text-anchor: middle; dominant-baseline: central;
+      }
+      .dial-min {
+        font-family: "Barlow Condensed", sans-serif;
+        font-weight: 500; fill: #8fa6cf; text-anchor: middle; dominant-baseline: central;
+      }
+      .dial-label {
+        font-family: "Barlow Condensed", sans-serif;
+        font-weight: 600; letter-spacing: .34em; fill: #c8d6f2; text-anchor: middle;
+      }
+      .dial-label-jp {
+        font-family: "Zen Kaku Gothic New", sans-serif;
+        font-weight: 700; letter-spacing: .5em; fill: #8fa6cf; text-anchor: middle;
+      }
+      .lcd-time {
+        font-family: "Share Tech Mono", monospace;
+        fill: var(--lcd-ink); text-anchor: middle;
+      }
+      .lcd-date {
+        font-family: "Share Tech Mono", monospace;
+        fill: #d99a3d; text-anchor: middle; letter-spacing: .06em;
+      }
+      .sub-value {
+        font-family: "Barlow Condensed", sans-serif;
+        font-weight: 700; fill: #f2f6ff; text-anchor: middle;
+      }
+      .sub-value-jp {
+        font-family: "Zen Kaku Gothic New", sans-serif;
+        font-weight: 900; fill: #f2f6ff; text-anchor: middle;
+      }
+
+      /* ---------- warning lamps ---------- */
+      .lamps {
+        position: relative;
+        display: flex; justify-content: center; gap: clamp(18px, 4vw, 44px);
+        margin: 14px 0 4px;
+        color: #7e93bd; font-size: 12px; font-weight: 700; letter-spacing: .12em;
+      }
+      .lamp { display: inline-flex; align-items: center; gap: 7px; transition: color .25s; }
+      .lamp i {
+        width: 11px; height: 11px; border-radius: 50%;
+        background: #22365e; border: 1px solid #3c5a94;
+        transition: background .2s, box-shadow .2s;
+      }
+      .lamp.on { color: #ffd9a0; }
+      .lamp.on i { background: #ffb340; box-shadow: 0 0 12px 3px rgba(255,179,64,.75); }
+      .lamp.on.red { color: #ffb3a0; }
+      .lamp.on.red i { background: #ff4a2a; box-shadow: 0 0 12px 3px rgba(255,74,42,.75); }
+
+      /* ---------- boxer engine ---------- */
+      .engine {
+        position: relative;
+        margin-top: 16px;
+        border-top: 1px solid rgba(150,175,220,.28);
+        padding-top: 14px;
+      }
+      .engine-head {
+        display: flex; align-items: flex-end; justify-content: space-between;
+        gap: 14px; flex-wrap: wrap; margin-bottom: 6px;
+      }
+      .engine-head h2 {
+        margin: 0; font-size: 17px; font-weight: 900; color: #eef3ff; letter-spacing: .05em;
+      }
+      .engine-head h2 span {
+        font-family: "Barlow Condensed", sans-serif; font-weight: 600;
+        font-size: 13px; letter-spacing: .24em; color: #8fa6cf; margin-left: 10px;
+      }
+      .engine-head p { margin: 3px 0 0; font-size: 12.5px; color: #9db0d4; }
+      .firing { display: flex; align-items: center; gap: 7px; color: #9db0d4; font-size: 12.5px; font-weight: 700; }
+      .firing .chip {
+        width: 30px; height: 30px; border-radius: 50%;
+        display: grid; place-items: center;
+        font-family: "Barlow Condensed", sans-serif; font-size: 17px; font-weight: 700;
+        color: #c8d6f2; border: 1.5px solid #3c5a94; background: rgba(10,25,55,.6);
+        transition: background .15s, color .15s, box-shadow .15s, border-color .15s;
+      }
+      .firing .chip.active {
+        background: #ffb340; color: #2a1802; border-color: #ffd9a0;
+        box-shadow: 0 0 14px 3px rgba(255,179,64,.65);
+      }
+      .firing .arrow { color: #5f76a3; font-size: 11px; }
+      .engine svg { display: block; width: 100%; height: min(27vh, 285px); }
+      .cyl-num {
+        font-family: "Barlow Condensed", sans-serif; font-weight: 700;
+        fill: #c8d6f2; text-anchor: middle; dominant-baseline: central;
+      }
+      .cyl-badge circle { transition: fill .15s; }
+      .cyl-badge.firing circle { fill: #ffb340; }
+      .cyl-badge.firing .cyl-num { fill: #2a1802; }
+
+      .foot-note {
+        margin: 14px 4px 0; font-size: 12.5px; color: var(--ink-dim); text-align: center;
+      }
+
+      /* ---------- widget view ---------- */
+      #widget { display: none; }
+      html[data-hatch-view="widget"] .wrap,
+      html[data-hatch-view="widget"] .visually-hidden { display: none; }
+      html[data-hatch-view="widget"] body { min-height: 0; background: transparent; }
+      html[data-hatch-view="widget"] #widget {
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        gap: 2px; width: 100vw; height: 100vh; padding: 16px 12px 12px;
+        color: var(--widget-ink); text-align: center; overflow: hidden;
+      }
+      #widget .w-stars { color: var(--widget-star); font-size: 13px; letter-spacing: 3px; line-height: 1; }
+      #widget .w-time {
+        font-family: "Barlow Condensed", sans-serif; font-weight: 700;
+        font-size: 52px; line-height: 1.02; letter-spacing: .02em;
+        font-variant-numeric: tabular-nums;
+      }
+      #widget .w-time .w-sec { font-size: 24px; color: var(--needle); }
+      #widget .w-date { font-size: 13px; font-weight: 700; color: var(--widget-dim); }
+      #widget .w-pistons {
+        display: flex; align-items: center; gap: 6px; margin-top: 8px; width: 132px;
+      }
+      #widget .w-piston {
+        flex: 1; height: 13px; border-radius: 3px;
+        background: linear-gradient(180deg, #d7deea, #8494ae);
+        border: 1px solid rgba(90,104,128,.6);
+        will-change: transform;
+      }
+      #widget .w-crank {
+        width: 15px; height: 15px; border-radius: 50%; flex: none;
+        background: radial-gradient(circle at 38% 35%, #ffe9a8, var(--gold) 70%);
+      }
+      html[data-hatch-size="medium"] #widget .w-time { font-size: 64px; }
+      html[data-hatch-size="large"] #widget .w-time { font-size: 96px; }
+      html[data-hatch-size="large"] #widget .w-date { font-size: 16px; }
+      html[data-hatch-size="large"] #widget .w-pistons { width: 200px; margin-top: 14px; }
+      html[data-hatch-size="large"] #widget .w-piston { height: 18px; }
+      html[data-hatch-size="watch"] #widget,
+      html[data-hatch-size="watch_round"] #widget { color: #eef3ff; }
+      html[data-hatch-size="watch"] #widget .w-date,
+      html[data-hatch-size="watch_round"] #widget .w-date { color: #9db0d4; }
+      html[data-hatch-size="small"] #widget .w-time { font-size: 46px; }
+      html[data-hatch-size="small"] #widget .w-sec,
+      html[data-hatch-size="watch_round"] #widget .w-sec { display: none; }
+      html[data-hatch-size="watch"] #widget .w-time,
+      html[data-hatch-size="watch_round"] #widget .w-time { font-size: 40px; }
+      html[data-hatch-size="watch_round"] #widget .w-pistons { width: 104px; }
+
+      /* ---------- responsive ---------- */
+      @media (max-width: 700px) {
+        .wrap { padding: 12px 12px 20px; }
+        .cluster { padding: 18px 14px 16px; border-radius: 28px; }
+        .gauges {
+          grid-template-columns: 1fr 1fr;
+          grid-template-areas: "main main" "date day";
+          gap: 14px 18px;
+        }
+        .gauge-main { grid-area: main; justify-self: center; width: min(86vw, 430px); }
+        .gauge-date { grid-area: date; justify-self: end; }
+        .gauge-day  { grid-area: day;  justify-self: start; }
+        .gauge-sub { width: min(40vw, 210px); max-width: none; margin-top: 0; }
+        .engine svg { height: auto; }
+        .toolbar h1 { font-size: 17px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .lamp, .lamp i, .firing .chip, .cyl-badge circle { transition: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <p class="visually-hidden" role="timer" id="sr-time"></p>
+
+    <!-- ================= widget ================= -->
+    <section id="widget" aria-hidden="true">
+      <div class="w-stars">★★★★★★</div>
+      <div class="w-time"><span id="w-hm">--:--</span><span class="w-sec" id="w-sec">:--</span></div>
+      <div class="w-date" id="w-date"></div>
+      <div class="w-pistons">
+        <div class="w-piston" id="w-piston-l"></div>
+        <div class="w-crank"></div>
+        <div class="w-piston" id="w-piston-r"></div>
+      </div>
+    </section>
+
+    <!-- ================= app ================= -->
+    <main class="wrap">
+      <div class="toolbar">
+        <h1>水平対向クロック <span class="en">BOXER CLOCK</span></h1>
+        <div class="controls">
+          <button type="button" id="btn-sweep">
+            <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 1.5 L10 6 L2.5 10.5 Z" fill="currentColor"/></svg>
+            始動スイープ
+          </button>
+          <button type="button" id="btn-format">24時間表示</button>
+          <button type="button" id="btn-theme">照明：自動</button>
+          <button type="button" id="btn-full">全画面</button>
+        </div>
+      </div>
+
+      <section class="cluster" aria-label="メータークラスター風時計">
+        <div class="gauges">
+          <!-- date sub-gauge -->
+          <div class="gauge gauge-sub gauge-date">
+            <svg id="dial-date" viewBox="0 0 300 300" aria-hidden="true">
+              <defs>
+                <radialGradient id="face-sub-l" cx="50%" cy="42%" r="72%">
+                  <stop offset="0%" stop-color="#1b2c52"/>
+                  <stop offset="70%" stop-color="#0d1a36"/>
+                  <stop offset="100%" stop-color="#060f22"/>
+                </radialGradient>
+              </defs>
+              <circle cx="150" cy="150" r="148" fill="url(#face-sub-l)"/>
+              <circle cx="150" cy="150" r="140" fill="none" stroke="#c9a227" stroke-width="1.6" opacity=".65"/>
+              <g id="ticks-date"></g>
+              <g class="hands" id="hand-date">
+                <path d="M146.5 168 L150 62 L153.5 168 Z" fill="#ff5a2a"/>
+              </g>
+              <circle cx="150" cy="150" r="13" fill="#0a1730" stroke="#c9a227" stroke-width="2.5"/>
+              <text class="sub-value" id="date-value" x="150" y="228" font-size="46">--</text>
+              <text class="dial-label-jp" x="154" y="254" font-size="13">日</text>
+            </svg>
+          </div>
+
+          <!-- main tachometer-style dial -->
+          <div class="gauge gauge-main">
+            <svg id="dial-main" viewBox="0 0 600 600" aria-hidden="true">
+              <defs>
+                <radialGradient id="face-main" cx="50%" cy="42%" r="72%">
+                  <stop offset="0%" stop-color="#1e3160"/>
+                  <stop offset="62%" stop-color="#101f42"/>
+                  <stop offset="100%" stop-color="#050d20"/>
+                </radialGradient>
+                <linearGradient id="hand-grad" x1="0" y1="1" x2="0" y2="0">
+                  <stop offset="0%" stop-color="#c23c14"/>
+                  <stop offset="100%" stop-color="#ff7a3c"/>
+                </linearGradient>
+              </defs>
+              <circle cx="300" cy="300" r="298" fill="url(#face-main)"/>
+              <circle cx="300" cy="300" r="288" fill="none" stroke="#c9a227" stroke-width="2" opacity=".7"/>
+              <circle cx="300" cy="300" r="168" fill="none" stroke="#33508c" stroke-width="1.4" opacity=".8"/>
+              <path id="redline" fill="none" stroke="#e02b1d" stroke-width="11" opacity=".92"/>
+              <g id="ticks-main"></g>
+              <g id="nums-main"></g>
+              <text class="dial-label" x="304" y="174" font-size="24">BOXER</text>
+              <g id="stars" fill="#e8c85a"></g>
+              <text class="dial-label-jp" x="310" y="392" font-size="19">水平対向</text>
+
+              <!-- trip-meter style LCD -->
+              <g>
+                <rect x="214" y="428" width="172" height="68" rx="9"
+                      fill="#171106" stroke="#8a6d1f" stroke-width="1.6"/>
+                <text class="lcd-time" id="lcd-time" x="300" y="463" font-size="33">--:--:--</text>
+                <text class="lcd-date" id="lcd-date" x="300" y="487" font-size="15"></text>
+              </g>
+
+              <g class="hands">
+                <g id="hand-hour">
+                  <path d="M289 330 L296.5 158 L300 146 L303.5 158 L311 330 Z" fill="url(#hand-grad)"/>
+                </g>
+                <g id="hand-min">
+                  <path d="M292 338 L297.5 104 L300 92 L302.5 104 L308 338 Z" fill="url(#hand-grad)"/>
+                </g>
+                <g id="hand-sec">
+                  <rect x="298.4" y="66" width="3.2" height="292" rx="1.6" fill="#e8c85a"/>
+                  <circle cx="300" cy="352" r="11" fill="none" stroke="#e8c85a" stroke-width="4"/>
+                </g>
+              </g>
+              <circle cx="300" cy="300" r="17" fill="#0a1730" stroke="#c9a227" stroke-width="3"/>
+              <circle cx="300" cy="300" r="5.5" fill="#e8c85a"/>
+            </svg>
+          </div>
+
+          <!-- weekday sub-gauge -->
+          <div class="gauge gauge-sub gauge-day">
+            <svg id="dial-day" viewBox="0 0 300 300" aria-hidden="true">
+              <defs>
+                <radialGradient id="face-sub-r" cx="50%" cy="42%" r="72%">
+                  <stop offset="0%" stop-color="#1b2c52"/>
+                  <stop offset="70%" stop-color="#0d1a36"/>
+                  <stop offset="100%" stop-color="#060f22"/>
+                </radialGradient>
+              </defs>
+              <circle cx="150" cy="150" r="148" fill="url(#face-sub-r)"/>
+              <circle cx="150" cy="150" r="140" fill="none" stroke="#c9a227" stroke-width="1.6" opacity=".65"/>
+              <g id="ticks-day"></g>
+              <g class="hands" id="hand-day">
+                <path d="M146.5 168 L150 62 L153.5 168 Z" fill="#ff5a2a"/>
+              </g>
+              <circle cx="150" cy="150" r="13" fill="#0a1730" stroke="#c9a227" stroke-width="2.5"/>
+              <text class="sub-value" id="day-value" x="152" y="230" font-size="42" letter-spacing="3">---</text>
+              <text class="dial-label" x="152" y="254" font-size="13">DAY</text>
+            </svg>
+          </div>
+        </div>
+
+        <div class="lamps" aria-hidden="true">
+          <span class="lamp red" id="lamp-oil"><i></i>油圧</span>
+          <span class="lamp red" id="lamp-batt"><i></i>充電</span>
+          <span class="lamp" id="lamp-check"><i></i>エンジン点検</span>
+          <span class="lamp" id="lamp-abs"><i></i>ABS</span>
+        </div>
+
+        <!-- ===== horizontally opposed engine ===== -->
+        <div class="engine">
+          <div class="engine-head">
+            <div>
+              <h2>水平対向4気筒エンジン<span>FLAT-4</span></h2>
+              <p>対向ピストンはそれぞれ別のクランクピン（180°位相）に繋がり、左右対称に同時に出入りします。1秒ごとに1気筒ずつ点火します。</p>
+            </div>
+            <div class="firing" aria-label="点火順序 1、3、2、4">
+              <span>点火順序</span>
+              <span class="chip" id="chip-1">1</span><span class="arrow">▶</span>
+              <span class="chip" id="chip-3">3</span><span class="arrow">▶</span>
+              <span class="chip" id="chip-2">2</span><span class="arrow">▶</span>
+              <span class="chip" id="chip-4">4</span>
+            </div>
+          </div>
+
+          <svg id="engine-svg" viewBox="0 0 960 262" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+            <defs>
+              <linearGradient id="piston-grad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#eef2f9"/>
+                <stop offset="45%" stop-color="#aeb9cc"/>
+                <stop offset="100%" stop-color="#66748c"/>
+              </linearGradient>
+              <linearGradient id="head-grad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#33508c"/>
+                <stop offset="100%" stop-color="#16294f"/>
+              </linearGradient>
+              <radialGradient id="flash-grad" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#fff3c4"/>
+                <stop offset="45%" stop-color="#ffb340"/>
+                <stop offset="100%" stop-color="#ff5a2a" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+
+            <!-- cylinder bores -->
+            <g fill="#0a1834" stroke="#46639c" stroke-width="2">
+              <rect x="118" y="33"  width="320" height="78" rx="8"/>
+              <rect x="522" y="33"  width="320" height="78" rx="8"/>
+              <rect x="118" y="151" width="320" height="78" rx="8"/>
+              <rect x="522" y="151" width="320" height="78" rx="8"/>
+            </g>
+            <!-- cooling fins on bores -->
+            <g stroke="#2b4570" stroke-width="3">
+              <path d="M150 33v78M182 33v78M214 33v78M246 33v78M278 33v78M310 33v78M342 33v78M374 33v78M406 33v78"/>
+              <path d="M554 33v78M586 33v78M618 33v78M650 33v78M682 33v78M714 33v78M746 33v78M778 33v78M810 33v78"/>
+              <path d="M150 151v78M182 151v78M214 151v78M246 151v78M278 151v78M310 151v78M342 151v78M374 151v78M406 151v78"/>
+              <path d="M554 151v78M586 151v78M618 151v78M650 151v78M682 151v78M714 151v78M746 151v78M778 151v78M810 151v78"/>
+            </g>
+
+            <!-- combustion flashes -->
+            <ellipse id="flash-2" cx="152" cy="72"  rx="42" ry="34" fill="url(#flash-grad)" opacity="0"/>
+            <ellipse id="flash-1" cx="808" cy="72"  rx="42" ry="34" fill="url(#flash-grad)" opacity="0"/>
+            <ellipse id="flash-4" cx="152" cy="190" rx="42" ry="34" fill="url(#flash-grad)" opacity="0"/>
+            <ellipse id="flash-3" cx="808" cy="190" rx="42" ry="34" fill="url(#flash-grad)" opacity="0"/>
+
+            <!-- crankcase: each piston has its OWN crank pin (boxer layout).
+                 Opposing pins sit 180 degrees apart, so both pistons reach
+                 TDC together and move in mirror image. A shared pin would
+                 make them travel in the same direction (flat V-engine). -->
+            <rect x="438" y="22" width="84" height="218" rx="16"
+                  fill="#0d1f42" stroke="#46639c" stroke-width="2"/>
+            <line x1="480" y1="30" x2="480" y2="232" stroke="#33508c" stroke-width="5"/>
+            <!-- orbit of each separate crank pin, offset along the shaft -->
+            <g fill="none" stroke="#33508c" stroke-width="1.6" stroke-dasharray="3 5" opacity=".85">
+              <circle cx="480" cy="61"  r="30"/>
+              <circle cx="480" cy="83"  r="30"/>
+              <circle cx="480" cy="179" r="30"/>
+              <circle cx="480" cy="201" r="30"/>
+            </g>
+
+            <!-- connecting rods (initial pose: upper pair at TDC, lower at BDC) -->
+            <g stroke="#c9a227" stroke-width="9" stroke-linecap="round">
+              <line id="rod-2" x1="214" y1="72"  x2="450" y2="61"/>
+              <line id="rod-1" x1="746" y1="72"  x2="510" y2="83"/>
+              <line id="rod-4" x1="274" y1="190" x2="510" y2="179"/>
+              <line id="rod-3" x1="686" y1="190" x2="450" y2="201"/>
+            </g>
+            <g stroke="#7a5f14" stroke-width="3" stroke-linecap="round">
+              <line id="rod-in-2" x1="214" y1="72"  x2="450" y2="61"/>
+              <line id="rod-in-1" x1="746" y1="72"  x2="510" y2="83"/>
+              <line id="rod-in-4" x1="274" y1="190" x2="510" y2="179"/>
+              <line id="rod-in-3" x1="686" y1="190" x2="450" y2="201"/>
+            </g>
+
+            <!-- crank webs + pins: opposing webs point in opposite directions -->
+            <g stroke="#8494ae" stroke-width="8" stroke-linecap="round">
+              <line id="web-2" x1="480" y1="61"  x2="450" y2="61"/>
+              <line id="web-1" x1="480" y1="83"  x2="510" y2="83"/>
+              <line id="web-4" x1="480" y1="179" x2="510" y2="179"/>
+              <line id="web-3" x1="480" y1="201" x2="450" y2="201"/>
+            </g>
+            <g fill="#e8c85a" stroke="#7a5f14" stroke-width="2">
+              <circle id="pin-2" cx="450" cy="61"  r="8"/>
+              <circle id="pin-1" cx="510" cy="83"  r="8"/>
+              <circle id="pin-4" cx="510" cy="179" r="8"/>
+              <circle id="pin-3" cx="450" cy="201" r="8"/>
+            </g>
+            <circle cx="480" cy="72"  r="9" fill="#d7deea" stroke="#5a6880" stroke-width="2.5"/>
+            <circle cx="480" cy="190" r="9" fill="#d7deea" stroke="#5a6880" stroke-width="2.5"/>
+
+            <!-- pistons: 2=left-upper 1=right-upper 4=left-lower 3=right-lower -->
+            <g id="piston-2" transform="translate(-30 0)">
+              <rect x="190" y="40" width="76" height="64" rx="8" fill="url(#piston-grad)" stroke="#48566e" stroke-width="2"/>
+              <rect x="190" y="40" width="15" height="64" rx="7" fill="#c9a227"/>
+              <path d="M216 42v60M228 42v60" stroke="#5a6880" stroke-width="3"/>
+              <circle cx="244" cy="72" r="9" fill="#33415c" stroke="#d7deea" stroke-width="2.5"/>
+            </g>
+            <g id="piston-1" transform="translate(30 0)">
+              <rect x="694" y="40" width="76" height="64" rx="8" fill="url(#piston-grad)" stroke="#48566e" stroke-width="2"/>
+              <rect x="755" y="40" width="15" height="64" rx="7" fill="#c9a227"/>
+              <path d="M732 42v60M744 42v60" stroke="#5a6880" stroke-width="3"/>
+              <circle cx="716" cy="72" r="9" fill="#33415c" stroke="#d7deea" stroke-width="2.5"/>
+            </g>
+            <g id="piston-4" transform="translate(30 0)">
+              <rect x="190" y="158" width="76" height="64" rx="8" fill="url(#piston-grad)" stroke="#48566e" stroke-width="2"/>
+              <rect x="190" y="158" width="15" height="64" rx="7" fill="#c9a227"/>
+              <path d="M216 160v60M228 160v60" stroke="#5a6880" stroke-width="3"/>
+              <circle cx="244" cy="190" r="9" fill="#33415c" stroke="#d7deea" stroke-width="2.5"/>
+            </g>
+            <g id="piston-3" transform="translate(-30 0)">
+              <rect x="694" y="158" width="76" height="64" rx="8" fill="url(#piston-grad)" stroke="#48566e" stroke-width="2"/>
+              <rect x="755" y="158" width="15" height="64" rx="7" fill="#c9a227"/>
+              <path d="M732 160v60M744 160v60" stroke="#5a6880" stroke-width="3"/>
+              <circle cx="716" cy="190" r="9" fill="#33415c" stroke="#d7deea" stroke-width="2.5"/>
+            </g>
+
+            <!-- cylinder heads -->
+            <g fill="url(#head-grad)" stroke="#46639c" stroke-width="2">
+              <rect x="56"  y="28"  width="62" height="88" rx="10"/>
+              <rect x="842" y="28"  width="62" height="88" rx="10"/>
+              <rect x="56"  y="146" width="62" height="88" rx="10"/>
+              <rect x="842" y="146" width="62" height="88" rx="10"/>
+            </g>
+            <g stroke="#22365e" stroke-width="4">
+              <path d="M62 44h50M62 60h50M62 84h50M62 100h50"/>
+              <path d="M848 44h50M848 60h50M848 84h50M848 100h50"/>
+              <path d="M62 162h50M62 178h50M62 202h50M62 218h50"/>
+              <path d="M848 162h50M848 178h50M848 202h50M848 218h50"/>
+            </g>
+            <!-- spark plugs -->
+            <g stroke="#d7deea" stroke-width="5" stroke-linecap="round">
+              <path d="M74 30 L96 58"/><path d="M886 30 L864 58"/>
+              <path d="M74 148 L96 176"/><path d="M886 148 L864 176"/>
+            </g>
+            <g fill="#ff5a2a">
+              <circle cx="72" cy="27" r="6"/><circle cx="888" cy="27" r="6"/>
+              <circle cx="72" cy="145" r="6"/><circle cx="888" cy="145" r="6"/>
+            </g>
+            <g stroke="#ffe9a8" stroke-width="3" stroke-linecap="round" fill="none">
+              <path id="spark-2" d="M104 64 l10 6 l-8 4 l12 4" opacity="0"/>
+              <path id="spark-1" d="M856 64 l-10 6 l8 4 l-12 4" opacity="0"/>
+              <path id="spark-4" d="M104 182 l10 6 l-8 4 l12 4" opacity="0"/>
+              <path id="spark-3" d="M856 182 l-10 6 l8 4 l-12 4" opacity="0"/>
+            </g>
+
+            <!-- cylinder number badges -->
+            <g class="cyl-badge" id="badge-2">
+              <circle cx="87" cy="72" r="17" fill="#0a1730" stroke="#c9a227" stroke-width="2"/>
+              <text class="cyl-num" x="87" y="73" font-size="21">2</text>
+            </g>
+            <g class="cyl-badge" id="badge-1">
+              <circle cx="873" cy="72" r="17" fill="#0a1730" stroke="#c9a227" stroke-width="2"/>
+              <text class="cyl-num" x="873" y="73" font-size="21">1</text>
+            </g>
+            <g class="cyl-badge" id="badge-4">
+              <circle cx="87" cy="190" r="17" fill="#0a1730" stroke="#c9a227" stroke-width="2"/>
+              <text class="cyl-num" x="87" y="191" font-size="21">4</text>
+            </g>
+            <g class="cyl-badge" id="badge-3">
+              <circle cx="873" cy="190" r="17" fill="#0a1730" stroke="#c9a227" stroke-width="2"/>
+              <text class="cyl-num" x="873" y="191" font-size="21">3</text>
+            </g>
+          </svg>
+        </div>
+      </section>
+
+      <p class="foot-note">デスクトップに開きっぱなしでどうぞ。針は毎回、始動スイープから始まります。</p>
+    </main>
+
+    <script>
+      (function () {
+        "use strict";
+        var SVGNS = "http://www.w3.org/2000/svg";
+        var $ = function (id) { return document.getElementById(id); };
+        var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var DAYS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+        var DAYS_JP = ["日", "月", "火", "水", "木", "金", "土"]; /* screen-reader text only */
+
+        function el(name, attrs, parent) {
+          var n = document.createElementNS(SVGNS, name);
+          for (var k in attrs) n.setAttribute(k, attrs[k]);
+          if (parent) parent.appendChild(n);
+          return n;
+        }
+        function polar(cx, cy, r, deg) {
+          var a = (deg - 90) * Math.PI / 180;
+          return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+        }
+
+        /* ---------- main dial ticks / numerals / redline ---------- */
+        (function buildMain() {
+          var ticks = $("ticks-main"), nums = $("nums-main"), i, p1, p2, major, red;
+          for (i = 0; i < 60; i++) {
+            major = i % 5 === 0;
+            red = i >= 55;
+            p1 = polar(300, 300, major ? 230 : 241, i * 6);
+            p2 = polar(300, 300, 254, i * 6);
+            el("line", {
+              x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1],
+              stroke: red ? "#ff4a2a" : (major ? "#eef3ff" : "#5f76a3"),
+              "stroke-width": major ? 5 : 2.4, "stroke-linecap": "round"
+            }, ticks);
+          }
+          for (i = 1; i <= 12; i++) {
+            if (i === 6) continue; /* LCD sits where 6 would be */
+            p1 = polar(300, 300, (i === 5 || i === 7) ? 210 : 196, i * 30);
+            var t = el("text", { x: p1[0], y: p1[1] + 2, "font-size": 56, "class": "dial-num" }, nums);
+            t.textContent = i;
+          }
+          for (i = 0; i < 12; i++) {
+            p1 = polar(300, 300, 272, i * 30);
+            var m = el("text", { x: p1[0], y: p1[1], "font-size": 19, "class": "dial-min" }, nums);
+            m.textContent = i === 0 ? "60" : String(i * 5).padStart(2, "0");
+          }
+          var a = polar(300, 300, 242, 330), b = polar(300, 300, 242, 360);
+          $("redline").setAttribute("d",
+            "M" + a[0] + " " + a[1] + " A242 242 0 0 1 " + b[0] + " " + b[1]);
+
+          /* six-star motif (original arrangement, not a logo) */
+          var stars = $("stars");
+          var layout = [
+            [252, 212, 15], [292, 196, 10], [326, 204, 10],
+            [282, 224, 9], [314, 228, 9], [348, 224, 8]
+          ];
+          layout.forEach(function (s) {
+            var pts = [];
+            for (var j = 0; j < 10; j++) {
+              var r = j % 2 === 0 ? s[2] : s[2] * 0.42;
+              var ang = (j * 36 - 90) * Math.PI / 180;
+              pts.push((s[0] + r * Math.cos(ang)).toFixed(1) + "," + (s[1] + r * Math.sin(ang)).toFixed(1));
+            }
+            el("polygon", { points: pts.join(" ") }, stars);
+          });
+        })();
+
+        /* ---------- sub-gauges ---------- */
+        function buildSub(ticksId, count, labelAt) {
+          var g = $(ticksId), i, p1, p2;
+          for (i = 0; i < count; i++) {
+            var deg = -120 + (count === 1 ? 0 : i / (count - 1) * 240);
+            var major = labelAt(i) !== null;
+            p1 = polar(150, 150, major ? 112 : 121, deg);
+            p2 = polar(150, 150, 132, deg);
+            var lab = labelAt(i);
+            var stroke = "#5f76a3";
+            if (major) stroke = "#eef3ff";
+            if (lab && lab.color) stroke = lab.color;
+            el("line", {
+              x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1],
+              stroke: stroke, "stroke-width": major ? 4 : 2, "stroke-linecap": "round"
+            }, g);
+            if (lab) {
+              p1 = polar(150, 150, 92, deg);
+              var t = el("text", {
+                x: p1[0], y: p1[1] + 1, "font-size": lab.size || 24, "class": "dial-num"
+              }, g);
+              if (lab.color) t.setAttribute("fill", lab.color);
+              if (lab.jp) t.setAttribute("style", "font-family:'Zen Kaku Gothic New',sans-serif;font-weight:900");
+              t.textContent = lab.text;
+            }
+          }
+        }
+        buildSub("ticks-date", 31, function (i) {
+          var d = i + 1;
+          return (d === 1 || d === 10 || d === 20 || d === 31) ? { text: String(d), size: 23 } : null;
+        });
+        buildSub("ticks-day", 7, function (i) {
+          return {
+            text: DAYS[i], size: 21,
+            color: i === 0 ? "#ff6a4a" : (i === 6 ? "#6ab0ff" : null)
+          };
+        });
+
+        /* ---------- state ---------- */
+        var hour24 = true;
+        var sweep = { active: false, start: 0, dur: 1900, from: null };
+        var lastAngles = { hour: 0, min: 0, sec: 0, date: -120, day: -120 };
+        var lastSecond = -1, lastMinute = -1;
+
+        function currentAngles(now) {
+          var ms = reduced ? 0 : now.getMilliseconds();
+          var s = now.getSeconds() + ms / 1000;
+          var m = now.getMinutes() + s / 60;
+          var h = (now.getHours() % 12) + m / 60;
+          return {
+            hour: h * 30, min: m * 6, sec: s * 6,
+            date: -120 + (now.getDate() - 1) / 30 * 240,
+            day: -120 + now.getDay() / 6 * 240
+          };
+        }
+        function startSweep(fromRest) {
+          if (reduced) { sweep.active = false; return; }
+          sweep.active = true;
+          sweep.start = performance.now();
+          sweep.from = fromRest
+            ? { hour: 0, min: 0, sec: 0, date: -120, day: -120 }
+            : { hour: lastAngles.hour, min: lastAngles.min, sec: lastAngles.sec, date: lastAngles.date, day: lastAngles.day };
+        }
+        function easeOut(x) { return 1 - Math.pow(1 - x, 3); }
+        function easeInOut(x) { return x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2; }
+        function lerp(a, b, t) { return a + (b - a) * t; }
+
+        function sweptAngles(now, target) {
+          if (!sweep.active) return { angles: target, lamps: false, lcdTest: false };
+          var p = (now - sweep.start) / sweep.dur;
+          if (p >= 1) { sweep.active = false; return { angles: target, lamps: false, lcdTest: false }; }
+          var max = { hour: 360, min: 360, sec: 360, date: 120, day: 120 };
+          var out = {}, k;
+          if (p < 0.42) {
+            var e = easeOut(p / 0.42);
+            for (k in max) out[k] = lerp(sweep.from[k], max[k], e);
+          } else if (p < 0.56) {
+            for (k in max) out[k] = max[k];
+          } else {
+            var e2 = easeInOut((p - 0.56) / 0.44);
+            for (k in max) out[k] = lerp(max[k], target[k], e2);
+          }
+          return { angles: out, lamps: p < 0.62, lcdTest: p < 0.56 };
+        }
+
+        /* ---------- engine ----------
+           True boxer layout: every piston has its own crank pin, and the
+           pins of an opposing pair are 180 degrees apart (pinPhase), so
+           both pistons move outward to TDC together and inward together,
+           in mirror image. (A single shared pin would push one piston
+           out while pulling the other in — that is a flat V-engine.)
+           Front pair (1/2) and rear pair (3/4) are half a turn apart,
+           giving the 1-3-2-4 firing order at 180-degree intervals. */
+        var CYL = [
+          { n: 1, side: 1,  row: 0, fire: 0, pinPhase: 0 },
+          { n: 3, side: 1,  row: 1, fire: 1, pinPhase: Math.PI },
+          { n: 2, side: -1, row: 0, fire: 2, pinPhase: Math.PI },
+          { n: 4, side: -1, row: 1, fire: 3, pinPhase: 0 }
+        ];
+        var CRANK_R = 30; /* crank throw radius = half the piston stroke */
+        var ROD_L = 236;  /* rod length: TDC/BDC sit 30px either side of rest */
+        CYL.forEach(function (c) {
+          c.piston = $("piston-" + c.n);
+          c.rod = $("rod-" + c.n);
+          c.rodIn = $("rod-in-" + c.n);
+          c.web = $("web-" + c.n);
+          c.pin = $("pin-" + c.n);
+          c.flash = $("flash-" + c.n);
+          c.spark = $("spark-" + c.n);
+          c.chip = $("chip-" + c.n);
+          c.badge = $("badge-" + c.n);
+          c.rowY = c.row === 0 ? 72 : 190;
+          c.pinBaseY = c.rowY + (c.side < 0 ? -11 : 11);
+          c.pistonPinX = c.side < 0 ? 244 : 716;
+          c.active = false;
+        });
+
+        function updateEngine(now) {
+          var t = now.getSeconds() + (reduced ? 0 : now.getMilliseconds()) / 1000;
+          var cycle = (now.getSeconds() % 4) + (reduced ? 0 : now.getMilliseconds()) / 1000;
+          var topOut = 0; /* upper pair: +1 at TDC (both out), -1 at BDC (both in) */
+          CYL.forEach(function (c) {
+            /* this cylinder's own crank pin, 180 degrees from its opposite */
+            var theta = Math.PI * t + c.pinPhase;
+            var pinX = 480 + CRANK_R * Math.cos(theta);
+            var pinY = c.pinBaseY + CRANK_R * Math.sin(theta);
+            c.pin.setAttribute("cx", pinX.toFixed(2));
+            c.pin.setAttribute("cy", pinY.toFixed(2));
+            c.web.setAttribute("x1", 480);
+            c.web.setAttribute("y1", c.pinBaseY);
+            c.web.setAttribute("x2", pinX.toFixed(2));
+            c.web.setAttribute("y2", pinY.toFixed(2));
+
+            /* slider-crank: wrist pin follows from the crank pin through a
+               rod of fixed length, so opposing pistons stay mirror images */
+            /* in-plane pin offset only; the +/-11px pinBaseY shift is the
+               pin's position along the crankshaft, not part of the stroke */
+            var dy = CRANK_R * Math.sin(theta);
+            var reach = Math.sqrt(ROD_L * ROD_L - dy * dy);
+            var px = pinX + c.side * reach;
+            var dx = px - c.pistonPinX;
+            c.piston.setAttribute("transform", "translate(" + dx.toFixed(2) + " 0)");
+            if (c.n === 1) topOut = dx / CRANK_R;
+            [c.rod, c.rodIn].forEach(function (r) {
+              r.setAttribute("x1", px.toFixed(2));
+              r.setAttribute("y1", c.rowY);
+              r.setAttribute("x2", pinX.toFixed(2));
+              r.setAttribute("y2", pinY.toFixed(2));
+            });
+
+            var dt = ((cycle - c.fire) % 4 + 4) % 4;
+            var flash = Math.exp(-dt * 5.5);
+            c.flash.setAttribute("opacity", (flash * 0.95).toFixed(3));
+            c.spark.setAttribute("opacity", flash > 0.25 ? ((flash - 0.25) * 1.3).toFixed(3) : "0");
+            var active = dt < 0.92;
+            if (active !== c.active) {
+              c.active = active;
+              c.chip.classList.toggle("active", active);
+              c.badge.classList.toggle("firing", active);
+            }
+          });
+          return topOut;
+        }
+
+        /* ---------- text readouts ---------- */
+        function pad(n) { return String(n).padStart(2, "0"); }
+        function updateText(now, lcdTest) {
+          var sec = now.getSeconds();
+          if (sec === lastSecond && !lcdTest && !updateText.force) return;
+          if (lcdTest === updateText.wasTest && sec === lastSecond && !updateText.force) return;
+          updateText.force = false;
+          updateText.wasTest = lcdTest;
+          lastSecond = sec;
+
+          var h = now.getHours();
+          var dispH = hour24 ? h : (h % 12 === 0 ? 12 : h % 12);
+          var ampm = hour24 ? "" : (h < 12 ? " AM" : " PM");
+          $("lcd-time").textContent = lcdTest
+            ? "88:88:88"
+            : pad(dispH) + ":" + pad(now.getMinutes()) + ":" + pad(sec);
+          $("lcd-date").textContent = lcdTest
+            ? "8888.88.88"
+            : now.getFullYear() + "." + pad(now.getMonth() + 1) + "." + pad(now.getDate()) +
+              " (" + DAYS[now.getDay()] + ")" + ampm;
+          $("date-value").textContent = now.getDate();
+          $("day-value").textContent = DAYS[now.getDay()];
+
+          $("w-hm").textContent = pad(dispH) + ":" + pad(now.getMinutes());
+          $("w-sec").textContent = ":" + pad(sec);
+          $("w-date").textContent =
+            (now.getMonth() + 1) + "月" + now.getDate() + "日 (" + DAYS[now.getDay()] + ")" + ampm;
+
+          if (now.getMinutes() !== lastMinute) {
+            lastMinute = now.getMinutes();
+            $("sr-time").textContent =
+              "現在 " + h + "時" + now.getMinutes() + "分、" +
+              (now.getMonth() + 1) + "月" + now.getDate() + "日 " + DAYS_JP[now.getDay()] + "曜日";
+          }
+        }
+
+        var lamps = [$("lamp-oil"), $("lamp-batt"), $("lamp-check"), $("lamp-abs")];
+        var lampsOn = null;
+        function setLamps(on) {
+          if (on === lampsOn) return;
+          lampsOn = on;
+          lamps.forEach(function (l) { l.classList.toggle("on", on); });
+        }
+
+        /* ---------- main loop ---------- */
+        function frame() {
+          var now = new Date();
+          var target = currentAngles(now);
+          var res = sweptAngles(performance.now(), target);
+          var a = res.angles;
+          lastAngles = a;
+          $("hand-hour").setAttribute("transform", "rotate(" + a.hour.toFixed(3) + " 300 300)");
+          $("hand-min").setAttribute("transform", "rotate(" + a.min.toFixed(3) + " 300 300)");
+          $("hand-sec").setAttribute("transform", "rotate(" + a.sec.toFixed(3) + " 300 300)");
+          $("hand-date").setAttribute("transform", "rotate(" + a.date.toFixed(3) + " 150 150)");
+          $("hand-day").setAttribute("transform", "rotate(" + a.day.toFixed(3) + " 150 150)");
+          setLamps(res.lamps);
+          updateText(now, res.lcdTest);
+
+          var topOut = updateEngine(now);
+          $("w-piston-l").style.transform = "translateX(" + (-topOut * 9).toFixed(2) + "px)";
+          $("w-piston-r").style.transform = "translateX(" + (topOut * 9).toFixed(2) + "px)";
+
+          requestAnimationFrame(frame);
+        }
+
+        /* ---------- controls ---------- */
+        $("btn-sweep").addEventListener("click", function () { startSweep(false); });
+
+        $("btn-format").addEventListener("click", function () {
+          hour24 = !hour24;
+          this.textContent = hour24 ? "24時間表示" : "12時間表示";
+          updateText.force = true;
+          lastSecond = -1;
+        });
+
+        var themes = ["auto", "night", "day"];
+        var themeLabels = { auto: "照明：自動", night: "照明：夜間", day: "照明：昼間" };
+        var themeIdx = 0;
+        $("btn-theme").addEventListener("click", function () {
+          themeIdx = (themeIdx + 1) % themes.length;
+          var t = themes[themeIdx];
+          if (t === "auto") document.documentElement.removeAttribute("data-theme");
+          else document.documentElement.setAttribute("data-theme", t);
+          this.textContent = themeLabels[t];
+        });
+
+        $("btn-full").addEventListener("click", function () {
+          if (document.fullscreenElement) {
+            document.exitFullscreen();
+          } else if (document.documentElement.requestFullscreen) {
+            var p = document.documentElement.requestFullscreen();
+            if (p && p.catch) p.catch(function () {});
+          }
+        });
+        document.addEventListener("fullscreenchange", function () {
+          $("btn-full").textContent = document.fullscreenElement ? "全画面を終了" : "全画面";
+        });
+
+        startSweep(true);
+        requestAnimationFrame(frame);
+      })();
+    </script>
+  </body>
+</html>
